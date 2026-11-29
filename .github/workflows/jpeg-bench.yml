@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        os: [ubuntu-24.04-arm, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,17 +33,16 @@ jobs:
         shell: bash
         run: >-
           python bench/build.py bins
-          dev=origin/dev
-          dev_aa=origin/dev
           v2=origin/bench-pr1-merged
+          v2_aa=origin/bench-pr1-merged
           v3=origin/bench-pr1v3-merged
-      - name: PR1 review (dev 168c9579; v2 and v3 merges vs dev, per-case A/A bound from dev_aa)
+      - name: PR1 review follow-up (v3 vs v2, per-case A/A bound from v2_aa)
         shell: bash
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
           B=test-images/jpeg/benchmarks
-          python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,v2,v3 \
+          python bench/ab.py bins exp.json "$ROUNDS" 3 1 v2,v2_aa,v3 \
             nosamp=$B/speed_bench.jpg:1:rgb \
             hsamp=$B/speed_bench_horizontal_subsampling.jpg:1:rgb \
             vsamp=$B/speed_bench_vertical_subsampling.jpg:1:rgb \
@@ -56,8 +55,7 @@ jobs:
             proghv=$B/speed_bench_prog_hv_sampling.jpg:1:rgb \
             scalar_nosamp=$B/speed_bench.jpg:0:rgb \
             scalar_prog=$B/speed_bench_prog.jpg:0:rgb
-          python bench/an.py exp.json dev --markdown --noise dev_aa >> "$GITHUB_STEP_SUMMARY"
-          python bench/an.py exp.json v2 --markdown --noise dev_aa >> "$GITHUB_STEP_SUMMARY"
+          python bench/an.py exp.json v2 --markdown --noise v2_aa >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
