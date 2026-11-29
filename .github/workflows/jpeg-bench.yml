@@ -36,13 +36,14 @@ jobs:
           dev=origin/dev
           dev_aa=origin/dev
           v2=origin/bench-pr1-merged
-      - name: PR1 refresh (dev 7fb8416 + PR1 merge vs dev, per-case A/A bound from dev_aa)
+          v3=origin/bench-pr1v3-merged
+      - name: PR1 review (dev 168c9579; v2 and v3 merges vs dev, per-case A/A bound from dev_aa)
         shell: bash
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
           B=test-images/jpeg/benchmarks
-          python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,v2 \
+          python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,v2,v3 \
             nosamp=$B/speed_bench.jpg:1:rgb \
             hsamp=$B/speed_bench_horizontal_subsampling.jpg:1:rgb \
             vsamp=$B/speed_bench_vertical_subsampling.jpg:1:rgb \
@@ -56,6 +57,7 @@ jobs:
             scalar_nosamp=$B/speed_bench.jpg:0:rgb \
             scalar_prog=$B/speed_bench_prog.jpg:0:rgb
           python bench/an.py exp.json dev --markdown --noise dev_aa >> "$GITHUB_STEP_SUMMARY"
+          python bench/an.py exp.json v2 --markdown --noise dev_aa >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
