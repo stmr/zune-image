@@ -7,8 +7,11 @@ on:
         description: "Rounds"
         default: "30"
       part:
-        description: "default (dev,dev_aa,thr:4,pipe:4) or single (num_threads 1)"
+        description: "default (dev,dev_aa,thr:4,pipe:4), single (num_threads 1) or cost (4 small cases, thr:4/pipe:4)"
         default: "default"
+      os:
+        description: "JSON list of runner labels"
+        default: '["ubuntu-latest","ubuntu-24.04-arm","windows-latest","macos-latest"]'
 
 permissions:
   contents: read
@@ -21,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.os) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,6 +59,12 @@ jobs:
               proghv=$B/speed_bench_prog_hv_sampling.jpg:1:rgb \
               scalar_nosamp=$B/speed_bench.jpg:0:rgb \
               scalar_prog=$B/speed_bench_prog.jpg:0:rgb
+          elif [ "$PART" = cost ]; then
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4,pipe:4 \
+              gray=$B/speed_bench.jpg:1:luma \
+              s388=$J/2029.jpg:1:rgb \
+              s640=$J/baseline_non_interleaved.jpg:1:rgb \
+              s720=$J/mjpeg_huffman.jpg:1:rgb
           else
             python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4,pipe:4 \
               nosamp=$B/speed_bench.jpg:1:rgb \
