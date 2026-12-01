@@ -6,21 +6,22 @@ on:
       rounds:
         description: "Rounds"
         default: "30"
-      thread_rounds:
-        description: "Unused in this experiment"
-        default: "0"
+      part:
+        description: "default (dev,dev_aa,thr:4,pipe:4) or single (num_threads 1)"
+        default: "default"
 
 permissions:
   contents: read
 
 jobs:
   bench:
-    name: ${{ matrix.os }}
+    name: ${{ matrix.os }} ${{ inputs.part }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, windows-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,31 +34,50 @@ jobs:
         shell: bash
         run: >-
           python bench/build.py bins
-          v2=origin/bench-pr1-merged
-          v2_aa=origin/bench-pr1-merged
-          v3=origin/bench-pr1v3-merged
-      - name: PR1 review follow-up (v3 vs v2, per-case A/A bound from v2_aa)
+          dev=origin/dev
+          dev_aa=origin/dev
+          thr=origin/perf/jpeg-threads
+          pipe=origin/perf/jpeg-baseline-pipeline
+      - name: Threads / pipeline vs dev (experiment 8)
         shell: bash
         env:
           ROUNDS: ${{ inputs.rounds }}
+          PART: ${{ inputs.part }}
         run: |
           B=test-images/jpeg/benchmarks
-          python bench/ab.py bins exp.json "$ROUNDS" 3 1 v2,v2_aa,v3 \
-            nosamp=$B/speed_bench.jpg:1:rgb \
-            hsamp=$B/speed_bench_horizontal_subsampling.jpg:1:rgb \
-            vsamp=$B/speed_bench_vertical_subsampling.jpg:1:rgb \
-            hvsamp=$B/speed_bench_hv_subsampling.jpg:1:rgb \
-            gray=$B/speed_bench.jpg:1:luma \
-            rgba=$B/speed_bench.jpg:1:rgba \
-            prog=$B/speed_bench_prog.jpg:1:rgb \
-            progh=$B/speed_bench_prog_h_sampling.jpg:1:rgb \
-            progv=$B/speed_bench_prog_v_sampling.jpg:1:rgb \
-            proghv=$B/speed_bench_prog_hv_sampling.jpg:1:rgb \
-            scalar_nosamp=$B/speed_bench.jpg:0:rgb \
-            scalar_prog=$B/speed_bench_prog.jpg:0:rgb
-          python bench/an.py exp.json v2 --markdown --noise v2_aa >> "$GITHUB_STEP_SUMMARY"
+          J=test-images/jpeg
+          if [ "$PART" = single ]; then
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:1,pipe:1 \
+              nosamp=$B/speed_bench.jpg:1:rgb \
+              hvsamp=$B/speed_bench_hv_subsampling.jpg:1:rgb \
+              gray=$B/speed_bench.jpg:1:luma \
+              rgba=$B/speed_bench.jpg:1:rgba \
+              prog=$B/speed_bench_prog.jpg:1:rgb \
+              proghv=$B/speed_bench_prog_hv_sampling.jpg:1:rgb \
+              scalar_nosamp=$B/speed_bench.jpg:0:rgb \
+              scalar_prog=$B/speed_bench_prog.jpg:0:rgb
+          else
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4,pipe:4 \
+              nosamp=$B/speed_bench.jpg:1:rgb \
+              hsamp=$B/speed_bench_horizontal_subsampling.jpg:1:rgb \
+              vsamp=$B/speed_bench_vertical_subsampling.jpg:1:rgb \
+              hvsamp=$B/speed_bench_hv_subsampling.jpg:1:rgb \
+              gray=$B/speed_bench.jpg:1:luma \
+              rgba=$B/speed_bench.jpg:1:rgba \
+              prog=$B/speed_bench_prog.jpg:1:rgb \
+              progh=$B/speed_bench_prog_h_sampling.jpg:1:rgb \
+              progv=$B/speed_bench_prog_v_sampling.jpg:1:rgb \
+              proghv=$B/speed_bench_prog_hv_sampling.jpg:1:rgb \
+              scalar_nosamp=$B/speed_bench.jpg:0:rgb \
+              scalar_prog=$B/speed_bench_prog.jpg:0:rgb \
+              s388=$J/2029.jpg:1:rgb \
+              s640=$J/baseline_non_interleaved.jpg:1:rgb \
+              s720=$J/mjpeg_huffman.jpg:1:rgb \
+              p1080=$J/huffman_third_index.jpg:1:rgb
+          fi
+          python bench/an.py exp.json dev --markdown --noise dev_aa >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: exp-${{ matrix.os }}
+          name: exp8-${{ inputs.part }}-${{ matrix.os }}
           path: "*.json"

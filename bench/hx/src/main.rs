@@ -9,7 +9,7 @@ fn cs_of(s: &str) -> ColorSpace {
     match s { "luma" => ColorSpace::Luma, "rgba" => ColorSpace::RGBA, "bgr" => ColorSpace::BGR, "bgra" => ColorSpace::BGRA, _ => ColorSpace::RGB }
 }
 fn opts(cs: ColorSpace, uns: bool) -> DecoderOptions {
-    DecoderOptions::default().jpeg_set_out_colorspace(cs).set_use_unsafe(uns).jpeg_set_threads(std::env::var("HX_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(1))
+    DecoderOptions::default().jpeg_set_out_colorspace(cs).set_use_unsafe(uns).set_num_threads(std::env::var("HX_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(1))
 }
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
