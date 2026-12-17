@@ -7,7 +7,7 @@ on:
         description: "Rounds"
         default: "30"
       part:
-        description: "default (dev,dev_aa,thr:4,pipe:4), single (num_threads 1) or cost (4 small cases, thr:4/pipe:4)"
+        description: "default (dev,dev_aa,thr:4), single (num_threads 1) or cost (4 small cases)"
         default: "default"
       os:
         description: "JSON list of runner labels"
@@ -37,11 +37,10 @@ jobs:
         shell: bash
         run: >-
           python bench/build.py bins
-          dev=origin/dev
-          dev_aa=origin/dev
+          dev=d1b94ea97e7774b5cf22f2caf5112e19ed0fa33e
+          dev_aa=d1b94ea97e7774b5cf22f2caf5112e19ed0fa33e
           thr=origin/perf/jpeg-threads
-          pipe=origin/perf/jpeg-baseline-pipeline
-      - name: Threads / pipeline vs dev (experiment 8)
+      - name: Progressive threads vs dev (experiment 10)
         shell: bash
         env:
           ROUNDS: ${{ inputs.rounds }}
@@ -50,7 +49,7 @@ jobs:
           B=test-images/jpeg/benchmarks
           J=test-images/jpeg
           if [ "$PART" = single ]; then
-            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:1,pipe:1 \
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:1 \
               nosamp=$B/speed_bench.jpg:1:rgb \
               hvsamp=$B/speed_bench_hv_subsampling.jpg:1:rgb \
               gray=$B/speed_bench.jpg:1:luma \
@@ -60,13 +59,13 @@ jobs:
               scalar_nosamp=$B/speed_bench.jpg:0:rgb \
               scalar_prog=$B/speed_bench_prog.jpg:0:rgb
           elif [ "$PART" = cost ]; then
-            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4,pipe:4 \
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4 \
               gray=$B/speed_bench.jpg:1:luma \
               s388=$J/2029.jpg:1:rgb \
               s640=$J/baseline_non_interleaved.jpg:1:rgb \
               s720=$J/mjpeg_huffman.jpg:1:rgb
           else
-            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4,pipe:4 \
+            python bench/ab.py bins exp.json "$ROUNDS" 3 1 dev,dev_aa,thr:4 \
               nosamp=$B/speed_bench.jpg:1:rgb \
               hsamp=$B/speed_bench_horizontal_subsampling.jpg:1:rgb \
               vsamp=$B/speed_bench_vertical_subsampling.jpg:1:rgb \
@@ -88,5 +87,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: exp8-${{ inputs.part }}-${{ matrix.os }}
+          name: exp10-${{ inputs.part }}-${{ matrix.os }}
           path: "*.json"
